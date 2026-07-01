@@ -7,6 +7,7 @@ final class SelectionWindowController: NSWindowController {
     }
 
     private let onComplete: (Selection?) -> Void
+    private var didComplete = false
 
     init(screen: NSScreen, onComplete: @escaping (Selection?) -> Void) {
         self.onComplete = onComplete
@@ -22,12 +23,20 @@ final class SelectionWindowController: NSWindowController {
         window.backgroundColor = .clear
         window.isOpaque = false
         window.hasShadow = false
+        window.isReleasedWhenClosed = true
         super.init(window: window)
 
-        window.contentView = SelectionView(frame: NSRect(origin: .zero, size: screen.frame.size)) { rect in
-            window.orderOut(nil)
+        window.contentView = SelectionView(frame: NSRect(origin: .zero, size: screen.frame.size)) { [weak self, weak window] rect in
+            guard let self, !self.didComplete else { return }
+            self.didComplete = true
+
+            let selection = rect.map { Selection(screen: screen, rect: $0) }
+            window?.orderOut(nil)
+            window?.contentView = nil
+            window?.close()
+
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
-                onComplete(rect.map { Selection(screen: screen, rect: $0) })
+                onComplete(selection)
             }
         }
     }
@@ -38,6 +47,11 @@ final class SelectionWindowController: NSWindowController {
 
     func show() {
         window?.makeKeyAndOrderFront(nil)
+    }
+
+    deinit {
+        window?.contentView = nil
+        window?.close()
     }
 }
 

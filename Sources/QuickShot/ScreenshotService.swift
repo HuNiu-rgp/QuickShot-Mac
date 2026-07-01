@@ -1,9 +1,6 @@
 import AppKit
 import CoreGraphics
 import Foundation
-import ImageIO
-import ScreenCaptureKit
-import UniformTypeIdentifiers
 import UserNotifications
 
 final class ScreenshotService {
@@ -12,7 +9,6 @@ final class ScreenshotService {
     var onPermissionDenied: (() -> Void)?
 
     private var selectionController: SelectionWindowController?
-    private let pngContentType = UTTypeReference("public.png")!
 
     init() {
         let desktop = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first
@@ -41,7 +37,7 @@ final class ScreenshotService {
             guard let self else { return }
             self.selectionController = nil
             guard let selection else { return }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
                 self.capture(selection: selection)
             }
         }
@@ -79,64 +75,35 @@ final class ScreenshotService {
     private func captureToFile(rect: CGRect) {
         guard rect.width > 2, rect.height > 2 else { return }
         let fileURL = saveDirectory.appendingPathComponent(fileName())
-        let configuration = SCScreenshotConfiguration()
-        configuration.fileURL = fileURL
-        configuration.contentType = pngContentType
-        configuration.showsCursor = false
-
-        SCScreenshotManager.captureScreenshot(rect: rect, configuration: configuration) { [weak self] output, error in
-            autoreleasepool {
-                guard let self else { return }
-                if let error {
-                    DispatchQueue.main.async {
-                        self.notify(title: "截图失败", subtitle: error.localizedDescription)
-                    }
-                    return
-                }
-
-                if FileManager.default.fileExists(atPath: fileURL.path) {
-                    DispatchQueue.main.async {
-                        self.completeCapture(fileURL)
-                    }
-                } else if let image = output?.sdrImage {
-                    self.save(image: image, to: fileURL)
-                } else {
-                    self.captureImageFallback(rect: rect, fileURL: fileURL)
-                }
-            }
-        }
+        runScreenCapture(arguments: ["-x", "-R", screenCaptureRectArgument(rect), fileURL.path], fileURL: fileURL)
     }
 
-    private func captureImageFallback(rect: CGRect, fileURL: URL) {
-        SCScreenshotManager.captureImage(in: rect) { [weak self] image, error in
-            autoreleasepool {
-                guard let self else { return }
-                if let image {
-                    self.save(image: image, to: fileURL)
-                } else {
-                    DispatchQueue.main.async {
-                        self.notify(title: "截图失败", subtitle: error?.localizedDescription ?? "没有生成截图文件")
-                    }
-                }
-            }
-        }
-    }
-
-    private func save(image: CGImage, to fileURL: URL) {
-        guard let destination = CGImageDestinationCreateWithURL(fileURL as CFURL, "public.png" as CFString, 1, nil) else {
-            notify(title: "截图失败", subtitle: "无法创建 PNG 文件")
-            return
-        }
-        CGImageDestinationAddImage(destination, image, nil)
-        guard CGImageDestinationFinalize(destination) else {
+    private func runScreenCapture(arguments: [String], fileURL: URL) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        process.arguments = arguments
+        process.terminationHandler = { [weak self] process in
             DispatchQueue.main.async {
-                self.notify(title: "截图失败", subtitle: "无法写入 PNG 文件")
+                guard let self else { return }
+                if process.terminationStatus == 0, FileManager.default.fileExists(atPath: fileURL.path) {
+                    self.completeCapture(fileURL)
+                } else {
+                    try? FileManager.default.removeItem(at: fileURL)
+                    self.notify(title: "截图失败", subtitle: "系统截图命令没有生成图片")
+                }
             }
-            return
         }
-        DispatchQueue.main.async {
-            self.completeCapture(fileURL)
+
+        do {
+            try process.run()
+        } catch {
+            notify(title: "截图失败", subtitle: error.localizedDescription)
         }
+    }
+
+    private func screenCaptureRectArgument(_ rect: CGRect) -> String {
+        let integral = rect.integral
+        return "\(Int(integral.minX)),\(Int(integral.minY)),\(Int(integral.width)),\(Int(integral.height))"
     }
 
     private func completeCapture(_ fileURL: URL) {

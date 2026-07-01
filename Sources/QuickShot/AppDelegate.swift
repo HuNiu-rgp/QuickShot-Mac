@@ -6,7 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let screenshotService = ScreenshotService()
     private var hotKeyManager: HotKeyManager?
     private var settingsWindowController: SettingsWindowController?
-    private var annotationWindows: [AnnotationWindowController] = []
+    private var editorProcess: Process?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         configureNotifications()
@@ -131,20 +131,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func openEditor(for url: URL) {
-        guard let controller = AnnotationWindowController(fileURL: url) else { return }
-        annotationWindows.append(controller)
-        controller.window?.delegate = self
-        controller.showWindow(nil)
-        controller.window?.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        if editorProcess?.isRunning == true {
+            editorProcess?.terminate()
+        }
+
+        guard let executableURL = Bundle.main.executableURL else { return }
+        let process = Process()
+        process.executableURL = executableURL
+        process.arguments = ["--editor", url.path]
+        process.terminationHandler = { [weak self, weak process] _ in
+            DispatchQueue.main.async {
+                if self?.editorProcess === process {
+                    self?.editorProcess = nil
+                }
+            }
+        }
+
+        do {
+            try process.run()
+            editorProcess = process
+        } catch {
+            let alert = NSAlert(error: error)
+            alert.messageText = "无法打开标注窗口"
+            alert.runModal()
+        }
     }
 }
 
 extension AppDelegate: NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         guard let window = notification.object as? NSWindow else { return }
-        annotationWindows.first { $0.window === window }?.handleWindowWillClose()
-        annotationWindows.removeAll { $0.window === window }
         if settingsWindowController?.window === window {
             settingsWindowController = nil
         }

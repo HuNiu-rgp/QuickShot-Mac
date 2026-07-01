@@ -37,7 +37,6 @@ $(MACOS_DIR)/$(APP_NAME): $(SOURCES) Resources/Info.plist Resources/logo-source.
 		-module-cache-path "$(MODULE_CACHE_DIR)" \
 		-framework AppKit \
 		-framework Carbon \
-		-framework ScreenCaptureKit \
 		-framework UserNotifications \
 		-o "$(MACOS_DIR)/$(APP_NAME)"
 

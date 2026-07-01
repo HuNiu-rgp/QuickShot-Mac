@@ -3,8 +3,8 @@ import Darwin
 import UniformTypeIdentifiers
 
 final class AnnotationWindowController: NSWindowController {
-    private let fileURL: URL
-    private let canvas: AnnotationCanvasView
+    private var fileURL: URL
+    private var canvas: AnnotationCanvasView
     private let colorWell = NSColorWell(frame: NSRect(x: 0, y: 0, width: 44, height: 28))
     private let widthSlider = NSSlider(value: 4, minValue: 1, maxValue: 14, target: nil, action: nil)
     private let fontSizeSlider = NSSlider(value: 28, minValue: 12, maxValue: 96, target: nil, action: nil)
@@ -12,6 +12,7 @@ final class AnnotationWindowController: NSWindowController {
     private var toolButtons: [AnnotationTool: NSButton] = [:]
     private var keyDownMonitor: Any?
     private var shouldDeleteSourceOnClose = true
+    private var didReleaseCanvasResources = false
 
     init?(fileURL: URL) {
         guard let image = NSImage(contentsOf: fileURL) else { return nil }
@@ -29,10 +30,9 @@ final class AnnotationWindowController: NSWindowController {
         )
         window.title = "截图标注"
         window.minSize = NSSize(width: 760, height: 420)
+        window.isReleasedWhenClosed = false
         super.init(window: window)
-        canvas.onTextSelectionChanged = { [weak self] style in
-            self?.syncTextControls(style: style)
-        }
+        connectCanvasCallbacks()
         buildContent()
         installKeyboardShortcuts()
         window.center()
@@ -42,6 +42,7 @@ final class AnnotationWindowController: NSWindowController {
         if let keyDownMonitor {
             NSEvent.removeMonitor(keyDownMonitor)
         }
+        releaseCanvasResources()
         NotificationCenter.default.removeObserver(self)
     }
 
@@ -51,6 +52,9 @@ final class AnnotationWindowController: NSWindowController {
 
     private func buildContent() {
         guard let contentView = window?.contentView else { return }
+        contentView.subviews.forEach { $0.removeFromSuperview() }
+        toolButtons.removeAll(keepingCapacity: false)
+        didReleaseCanvasResources = false
 
         let root = NSStackView()
         root.orientation = .vertical
@@ -79,6 +83,38 @@ final class AnnotationWindowController: NSWindowController {
             root.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
             toolbar.heightAnchor.constraint(equalToConstant: 48)
         ])
+    }
+
+    func load(fileURL: URL) -> Bool {
+        guard let image = NSImage(contentsOf: fileURL) else { return false }
+        if shouldDeleteSourceOnClose {
+            try? FileManager.default.removeItem(at: self.fileURL)
+        }
+
+        releaseCanvasResources()
+        self.fileURL = fileURL
+        self.canvas = AnnotationCanvasView(image: image)
+        self.shouldDeleteSourceOnClose = true
+        self.window?.title = "截图标注"
+        connectCanvasCallbacks()
+        resizeWindow(for: image)
+        buildContent()
+        return true
+    }
+
+    private func connectCanvasCallbacks() {
+        canvas.onTextSelectionChanged = { [weak self] style in
+            self?.syncTextControls(style: style)
+        }
+    }
+
+    private func resizeWindow(for image: NSImage) {
+        guard let window else { return }
+        let screenFrame = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1280, height: 860)
+        let windowWidth = min(max(760, image.size.width + 96), screenFrame.width - 80)
+        let windowHeight = min(max(520, image.size.height + 150), screenFrame.height - 80)
+        window.setContentSize(NSSize(width: windowWidth, height: windowHeight))
+        window.center()
     }
 
     private func buildToolbar() -> NSView {
@@ -294,8 +330,16 @@ final class AnnotationWindowController: NSWindowController {
         if shouldDeleteSourceOnClose {
             try? FileManager.default.removeItem(at: fileURL)
         }
+        releaseCanvasResources()
+    }
+
+    private func releaseCanvasResources() {
+        guard !didReleaseCanvasResources else { return }
+        didReleaseCanvasResources = true
+
         canvas.releaseLargeResources()
-        window?.contentView = nil
+        canvas.removeFromSuperview()
+        window?.contentView?.subviews.forEach { $0.removeFromSuperview() }
         malloc_zone_pressure_relief(nil, 0)
     }
 
