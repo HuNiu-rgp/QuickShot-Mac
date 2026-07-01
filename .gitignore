@@ -1,0 +1,29 @@
+# macOS
+.DS_Store
+
+# Build outputs
+build/
+dist/
+*.app
+*.dmg
+*.zip
+
+# Xcode and Swift build caches
+.build/
+DerivedData/
+*.xcuserdata/
+*.xcuserstate
+*.swiftmodule
+
+# Signing, certificates, and provisioning files
+*.cer
+*.p12
+*.pem
+*.key
+*.mobileprovision
+*.provisionprofile
+
+# Local environment files
+.env
+.env.*
+*.local
