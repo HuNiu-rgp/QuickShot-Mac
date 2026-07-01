@@ -1,4 +1,5 @@
 import AppKit
+import Darwin
 import UniformTypeIdentifiers
 
 final class AnnotationWindowController: NSWindowController {
@@ -211,10 +212,13 @@ final class AnnotationWindowController: NSWindowController {
     }
 
     @objc private func finishToClipboard() {
-        let image = canvas.renderedImage()
+        guard let png = canvas.renderedPNGData() else {
+            NSSound.beep()
+            return
+        }
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
-        if pasteboard.writeObjects([image]) {
+        if pasteboard.setData(png, forType: .png) {
             shouldDeleteSourceOnClose = false
             try? FileManager.default.removeItem(at: fileURL)
             window?.close()
@@ -240,9 +244,7 @@ final class AnnotationWindowController: NSWindowController {
     }
 
     private func write(to url: URL) {
-        guard let tiff = canvas.renderedImage().tiffRepresentation,
-              let bitmap = NSBitmapImageRep(data: tiff),
-              let png = bitmap.representation(using: .png, properties: [:]) else {
+        guard let png = canvas.renderedPNGData() else {
             NSSound.beep()
             return
         }
@@ -292,6 +294,9 @@ final class AnnotationWindowController: NSWindowController {
         if shouldDeleteSourceOnClose {
             try? FileManager.default.removeItem(at: fileURL)
         }
+        canvas.releaseLargeResources()
+        window?.contentView = nil
+        malloc_zone_pressure_relief(nil, 0)
     }
 
     private func syncTextControls(style: AnnotationStyle?) {

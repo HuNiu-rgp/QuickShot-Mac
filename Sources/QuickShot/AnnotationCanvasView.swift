@@ -1,7 +1,8 @@
 import AppKit
 
 final class AnnotationCanvasView: NSView {
-    let image: NSImage
+    private var image: NSImage?
+    private let imageSize: NSSize
     private let imageRect: CGRect
     private(set) var zoomScale: CGFloat = 1.0
     var tool: AnnotationTool = .rectangle
@@ -23,6 +24,7 @@ final class AnnotationCanvasView: NSView {
 
     init(image: NSImage) {
         self.image = image
+        self.imageSize = image.size
         self.imageRect = NSRect(origin: .zero, size: image.size)
         super.init(frame: NSRect(origin: .zero, size: image.size))
     }
@@ -45,7 +47,7 @@ final class AnnotationCanvasView: NSView {
 
     func setZoomScale(_ scale: CGFloat) {
         zoomScale = min(max(scale, 0.25), 4.0)
-        frame.size = NSSize(width: image.size.width * zoomScale, height: image.size.height * zoomScale)
+        frame.size = NSSize(width: imageSize.width * zoomScale, height: imageSize.height * zoomScale)
         needsDisplay = true
         enclosingScrollView?.contentView.needsLayout = true
     }
@@ -63,7 +65,7 @@ final class AnnotationCanvasView: NSView {
     }
 
     private func drawContent(in rect: CGRect) {
-        image.draw(in: rect)
+        image?.draw(in: rect)
         for item in items {
             draw(item)
         }
@@ -153,14 +155,38 @@ final class AnnotationCanvasView: NSView {
         items[index] = .text(text, point, updatedStyle)
     }
 
-    func renderedImage() -> NSImage {
-        let output = NSImage(size: image.size)
-        output.lockFocus()
+    func renderedPNGData() -> Data? {
+        guard let bitmap = NSBitmapImageRep(
+            bitmapDataPlanes: nil,
+            pixelsWide: Int(imageSize.width.rounded(.up)),
+            pixelsHigh: Int(imageSize.height.rounded(.up)),
+            bitsPerSample: 8,
+            samplesPerPixel: 4,
+            hasAlpha: true,
+            isPlanar: false,
+            colorSpaceName: .deviceRGB,
+            bytesPerRow: 0,
+            bitsPerPixel: 0
+        ) else { return nil }
+
+        let previousContext = NSGraphicsContext.current
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
         NSColor.clear.setFill()
         imageRect.fill()
         drawContent(in: imageRect)
-        output.unlockFocus()
-        return output
+        NSGraphicsContext.restoreGraphicsState()
+        NSGraphicsContext.current = previousContext
+
+        return bitmap.representation(using: .png, properties: [:])
+    }
+
+    func releaseLargeResources() {
+        items.removeAll(keepingCapacity: false)
+        currentPenPoints.removeAll(keepingCapacity: false)
+        onTextSelectionChanged = nil
+        mosaicBitmap = nil
+        image = nil
     }
 
     override func resetCursorRects() {
@@ -266,6 +292,7 @@ final class AnnotationCanvasView: NSView {
     }
 
     private func makeMosaicBitmap() -> NSBitmapImageRep? {
+        guard let image else { return nil }
         var proposedRect = NSRect(origin: .zero, size: image.size)
         guard let cgImage = image.cgImage(forProposedRect: &proposedRect, context: nil, hints: nil) else { return nil }
         return NSBitmapImageRep(cgImage: cgImage)

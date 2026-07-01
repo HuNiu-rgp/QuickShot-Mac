@@ -85,15 +85,19 @@ final class ScreenshotService {
         configuration.showsCursor = false
 
         SCScreenshotManager.captureScreenshot(rect: rect, configuration: configuration) { [weak self] output, error in
-            DispatchQueue.main.async {
+            autoreleasepool {
                 guard let self else { return }
                 if let error {
-                    self.notify(title: "截图失败", subtitle: error.localizedDescription)
+                    DispatchQueue.main.async {
+                        self.notify(title: "截图失败", subtitle: error.localizedDescription)
+                    }
                     return
                 }
 
                 if FileManager.default.fileExists(atPath: fileURL.path) {
-                    self.completeCapture(fileURL)
+                    DispatchQueue.main.async {
+                        self.completeCapture(fileURL)
+                    }
                 } else if let image = output?.sdrImage {
                     self.save(image: image, to: fileURL)
                 } else {
@@ -105,12 +109,14 @@ final class ScreenshotService {
 
     private func captureImageFallback(rect: CGRect, fileURL: URL) {
         SCScreenshotManager.captureImage(in: rect) { [weak self] image, error in
-            DispatchQueue.main.async {
+            autoreleasepool {
                 guard let self else { return }
                 if let image {
                     self.save(image: image, to: fileURL)
                 } else {
-                    self.notify(title: "截图失败", subtitle: error?.localizedDescription ?? "没有生成截图文件")
+                    DispatchQueue.main.async {
+                        self.notify(title: "截图失败", subtitle: error?.localizedDescription ?? "没有生成截图文件")
+                    }
                 }
             }
         }
@@ -123,10 +129,14 @@ final class ScreenshotService {
         }
         CGImageDestinationAddImage(destination, image, nil)
         guard CGImageDestinationFinalize(destination) else {
-            notify(title: "截图失败", subtitle: "无法写入 PNG 文件")
+            DispatchQueue.main.async {
+                self.notify(title: "截图失败", subtitle: "无法写入 PNG 文件")
+            }
             return
         }
-        completeCapture(fileURL)
+        DispatchQueue.main.async {
+            self.completeCapture(fileURL)
+        }
     }
 
     private func completeCapture(_ fileURL: URL) {
