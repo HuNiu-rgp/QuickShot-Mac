@@ -129,7 +129,7 @@ final class AnnotationCanvasView: NSView {
         case .pen:
             items.append(.pen(currentPenPoints, style))
         case .mosaic:
-            items.append(.mosaic(rect))
+            items.append(.mosaic(points(in: rect, spacing: max(8, style.lineWidth * 2)), max(8, style.lineWidth * 2)))
         case .text:
             break
         }
@@ -206,7 +206,7 @@ final class AnnotationCanvasView: NSView {
         case .pen:
             draw(.pen(currentPenPoints, style))
         case .mosaic:
-            drawMosaic(in: rect)
+            drawMosaic(points: points(in: rect, spacing: max(8, style.lineWidth * 2)), brushSize: max(8, style.lineWidth * 2))
         case .text:
             break
         }
@@ -228,8 +228,8 @@ final class AnnotationCanvasView: NSView {
             drawArrow(from: start, to: end, style: style)
         case let .pen(points, style):
             drawPen(points: points, style: style)
-        case let .mosaic(rect):
-            drawMosaic(in: rect)
+        case let .mosaic(points, brushSize):
+            drawMosaic(points: points, brushSize: brushSize)
         case let .text(text, point, style):
             drawText(text, at: point, style: style)
         }
@@ -270,6 +270,43 @@ final class AnnotationCanvasView: NSView {
         path.lineJoinStyle = .round
         path.lineCapStyle = .round
         path.stroke()
+    }
+
+    private func drawMosaic(points: [CGPoint], brushSize: CGFloat) {
+        guard !points.isEmpty else { return }
+        let block = max(8, brushSize)
+        for point in points {
+            NSGraphicsContext.saveGraphicsState()
+            let rect = CGRect(x: point.x - block / 2, y: point.y - block / 2, width: block, height: block)
+            NSBezierPath(rect: rect).addClip()
+            var y = rect.minY
+            while y < rect.maxY {
+                var x = rect.minX
+                while x < rect.maxX {
+                    let sample = mosaicColor(at: CGPoint(x: x, y: y))
+                    sample.withAlphaComponent(0.95).setFill()
+                    NSRect(x: x, y: y, width: block / 2, height: block / 2).fill()
+                    x += block / 2
+                }
+                y += block / 2
+            }
+            NSGraphicsContext.restoreGraphicsState()
+        }
+    }
+
+    private func points(in rect: CGRect, spacing: CGFloat) -> [CGPoint] {
+        guard rect.width > 4, rect.height > 4 else { return [] }
+        var result: [CGPoint] = []
+        var y = rect.minY + spacing / 2
+        while y < rect.maxY {
+            var x = rect.minX + spacing / 2
+            while x < rect.maxX {
+                result.append(CGPoint(x: x, y: y))
+                x += spacing
+            }
+            y += spacing
+        }
+        return result
     }
 
     private func drawMosaic(in rect: CGRect) {

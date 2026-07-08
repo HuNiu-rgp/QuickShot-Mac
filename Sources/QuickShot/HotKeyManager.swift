@@ -4,6 +4,9 @@ import Foundation
 enum HotKeyAction {
     case fullScreen
     case selection
+    case fullScreenRecording
+    case selectionRecording
+    case stopRecording
 }
 
 final class HotKeyManager {
@@ -29,6 +32,15 @@ final class HotKeyManager {
         }
         if let shortcut = shortcuts[.selection] {
             register(id: 2, keyCode: shortcut.keyCode, modifiers: shortcut.modifiers)
+        }
+        if let shortcut = shortcuts[.fullScreenRecording] {
+            register(id: 3, keyCode: shortcut.keyCode, modifiers: shortcut.modifiers)
+        }
+        if let shortcut = shortcuts[.selectionRecording] {
+            register(id: 4, keyCode: shortcut.keyCode, modifiers: shortcut.modifiers)
+        }
+        if let shortcut = shortcuts[.stopRecording] {
+            register(id: 5, keyCode: shortcut.keyCode, modifiers: shortcut.modifiers)
         }
     }
 
@@ -98,6 +110,12 @@ final class HotKeyManager {
             onAction(.fullScreen)
         case 2:
             onAction(.selection)
+        case 3:
+            onAction(.fullScreenRecording)
+        case 4:
+            onAction(.selectionRecording)
+        case 5:
+            onAction(.stopRecording)
         default:
             break
         }

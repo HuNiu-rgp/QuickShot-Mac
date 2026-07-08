@@ -8,7 +8,7 @@ if let editorIndex = arguments.firstIndex(of: "--editor"),
    arguments.indices.contains(editorIndex + 1) {
     let fileURL = URL(fileURLWithPath: arguments[editorIndex + 1])
     delegate = EditorAppDelegate(fileURL: fileURL)
-    app.setActivationPolicy(.regular)
+    app.setActivationPolicy(.accessory)
 } else {
     delegate = AppDelegate()
     app.setActivationPolicy(.accessory)

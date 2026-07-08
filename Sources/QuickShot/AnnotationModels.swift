@@ -42,6 +42,6 @@ enum AnnotationItem {
     case ellipse(CGRect, AnnotationStyle)
     case arrow(CGPoint, CGPoint, AnnotationStyle)
     case pen([CGPoint], AnnotationStyle)
-    case mosaic(CGRect)
+    case mosaic([CGPoint], CGFloat)
     case text(String, CGPoint, AnnotationStyle)
 }

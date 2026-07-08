@@ -24,6 +24,9 @@ struct Shortcut {
 
     static let defaultFullScreen = Shortcut(keyCode: UInt32(kVK_ANSI_S), modifiers: UInt32(cmdKey | optionKey | controlKey))
     static let defaultSelection = Shortcut(keyCode: UInt32(kVK_ANSI_A), modifiers: UInt32(cmdKey | optionKey | controlKey))
+    static let defaultFullScreenRecording = Shortcut(keyCode: UInt32(kVK_ANSI_R), modifiers: UInt32(cmdKey | optionKey | controlKey))
+    static let defaultSelectionRecording = Shortcut(keyCode: UInt32(kVK_ANSI_E), modifiers: UInt32(cmdKey | optionKey | controlKey))
+    static let defaultStopRecording = Shortcut(keyCode: UInt32(kVK_ANSI_X), modifiers: UInt32(cmdKey | optionKey | controlKey))
 
     static func carbonModifiers(from flags: NSEvent.ModifierFlags) -> UInt32 {
         var modifiers: UInt32 = 0

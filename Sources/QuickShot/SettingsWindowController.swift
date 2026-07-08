@@ -6,7 +6,7 @@ final class SettingsWindowController: NSWindowController {
 
     convenience init() {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 420, height: 220),
+            contentRect: NSRect(x: 0, y: 0, width: 460, height: 360),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -36,6 +36,18 @@ final class SettingsWindowController: NSWindowController {
             self?.store.selectionShortcut = shortcut
             self?.onShortcutsChanged?()
         })
+        stack.addArrangedSubview(row(label: "全屏录屏", shortcut: store.fullScreenRecordingShortcut) { [weak self] shortcut in
+            self?.store.fullScreenRecordingShortcut = shortcut
+            self?.onShortcutsChanged?()
+        })
+        stack.addArrangedSubview(row(label: "区域录屏", shortcut: store.selectionRecordingShortcut) { [weak self] shortcut in
+            self?.store.selectionRecordingShortcut = shortcut
+            self?.onShortcutsChanged?()
+        })
+        stack.addArrangedSubview(row(label: "停止录屏", shortcut: store.stopRecordingShortcut) { [weak self] shortcut in
+            self?.store.stopRecordingShortcut = shortcut
+            self?.onShortcutsChanged?()
+        })
 
         let hint = NSTextField(labelWithString: "点击快捷键按钮后，按下新的组合键。建议至少包含 ⌃ / ⌥ / ⌘ 中的一个。")
         hint.textColor = .secondaryLabelColor
@@ -60,7 +72,7 @@ final class SettingsWindowController: NSWindowController {
 
         let labelView = NSTextField(labelWithString: label)
         labelView.font = .systemFont(ofSize: 14)
-        labelView.widthAnchor.constraint(equalToConstant: 90).isActive = true
+        labelView.widthAnchor.constraint(equalToConstant: 110).isActive = true
 
         let button = ShortcutCaptureButton(shortcut: shortcut)
         button.onChange = onChange

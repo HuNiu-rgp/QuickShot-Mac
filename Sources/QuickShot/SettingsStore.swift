@@ -6,6 +6,9 @@ final class SettingsStore {
     private let defaults = UserDefaults.standard
     private let fullKey = "quickshot.fullScreenShortcut"
     private let selectionKey = "quickshot.selectionShortcut"
+    private let fullRecordingKey = "quickshot.fullScreenRecordingShortcut"
+    private let selectionRecordingKey = "quickshot.selectionRecordingShortcut"
+    private let stopRecordingKey = "quickshot.stopRecordingShortcut"
 
     var fullScreenShortcut: Shortcut {
         get { shortcut(for: fullKey, fallback: .defaultFullScreen) }
@@ -15,6 +18,21 @@ final class SettingsStore {
     var selectionShortcut: Shortcut {
         get { shortcut(for: selectionKey, fallback: .defaultSelection) }
         set { save(newValue, for: selectionKey) }
+    }
+
+    var fullScreenRecordingShortcut: Shortcut {
+        get { shortcut(for: fullRecordingKey, fallback: .defaultFullScreenRecording) }
+        set { save(newValue, for: fullRecordingKey) }
+    }
+
+    var selectionRecordingShortcut: Shortcut {
+        get { shortcut(for: selectionRecordingKey, fallback: .defaultSelectionRecording) }
+        set { save(newValue, for: selectionRecordingKey) }
+    }
+
+    var stopRecordingShortcut: Shortcut {
+        get { shortcut(for: stopRecordingKey, fallback: .defaultStopRecording) }
+        set { save(newValue, for: stopRecordingKey) }
     }
 
     private func shortcut(for key: String, fallback: Shortcut) -> Shortcut {

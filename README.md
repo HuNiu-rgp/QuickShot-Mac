@@ -6,8 +6,13 @@
 
 - `Control + Option + Command + S`：全屏截图
 - `Control + Option + Command + A`：区域截图
+- `Control + Option + Command + R`：全屏录屏
+- `Control + Option + Command + E`：区域录屏
+- `Control + Option + Command + X`：停止录屏
 - 可以在菜单栏里打开“设置快捷键”自定义组合键
 - 截图后自动打开编辑窗口
+- 录屏会先打开控制条，支持开启、暂停/继续、结束
+- 录屏文件默认保存到桌面，文件名格式为 `QuickShot_Record_yyyy-MM-dd_HH-mm-ss.mov`
 - 标注工具：矩形、圆形、箭头、画笔、马赛克打码、文字、撤销、完成、保存、另存为
 - 支持缩放查看：工具栏放大、缩小、100%，快捷键 `Command + +`、`Command + -`、`Command + 0`
 - 已添加的文字可以点击拖拽移动，也可以选中后调整字号
